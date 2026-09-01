@@ -1,170 +1,360 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
+interface DoctorData {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  specialization: string;
+  experienceYears: string;
+  bio: string;
+  initials: string;
+}
+
+const getInitials = (name: string) => {
+  const cleanName = name.replace(/^Dr\.\s*/i, '').trim();
+
+  if (!cleanName) return 'D';
+
+  return cleanName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0))
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+};
+
 export default function DoctorRegisterPage() {
   const router = useRouter();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    phone: '',
-    specialization: '',
-    experienceYears: '',
-    bio: '',
-  });
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [specialization, setSpecialization] = useState('');
+  const [experienceYears, setExperienceYears] = useState('');
+  const [bio, setBio] = useState('');
+
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
+
     setError('');
+    setSuccess('');
 
-    // Basic Validation
-    if (!formData.name || !formData.email || !formData.password || !formData.specialization) {
-      setError('Kripya sabhi zaroori fields bharein.');
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone.trim();
+
+    if (!cleanName) {
+      setError('Please enter your full name.');
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError('Password kam se kam 6 characters ka hona chahiye.');
+    if (!cleanEmail) {
+      setError('Please enter your email.');
       return;
     }
 
-    // Mock Registration Success -> Redirect to Login
-    console.log('Registered Doctor Data:', formData);
-    router.push('/doctors/login');
+    if (!cleanPhone) {
+      setError('Please enter your phone number.');
+      return;
+    }
+
+    if (!specialization) {
+      setError('Please select your specialization.');
+      return;
+    }
+
+    if (!password) {
+      setError('Please enter a password.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const existingDoctors: DoctorData[] = JSON.parse(
+        localStorage.getItem('schedula_doctors') || '[]'
+      );
+
+      const alreadyExists = existingDoctors.some(
+        (doctor) => doctor.email.toLowerCase() === cleanEmail
+      );
+
+      if (alreadyExists) {
+        setError('This email is already registered.');
+        setLoading(false);
+        return;
+      }
+
+      const newDoctor: DoctorData = {
+        id: 'doctor_' + Date.now(),
+        name: cleanName,
+        email: cleanEmail,
+        password,
+        phone: cleanPhone,
+        specialization,
+        experienceYears: experienceYears.trim(),
+        bio: bio.trim(),
+        initials: getInitials(cleanName),
+      };
+
+      localStorage.setItem(
+        'schedula_doctors',
+        JSON.stringify([
+          ...existingDoctors,
+          newDoctor,
+        ])
+      );
+
+      setSuccess(
+        'Registration successful. Please login with your email and password.'
+      );
+
+      setTimeout(() => {
+        router.push('/doctors/login');
+      }, 800);
+    } catch (err) {
+      console.error(err);
+      setError('Something went wrong. Please try again.');
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-md border border-gray-100">
-        <div>
-          <h2 className="text-center text-3xl font-extrabold text-gray-900">Doctor Registration</h2>
-          <p className="mt-2 text-center text-sm text-gray-600">Apna doctor account create karein</p>
+    <div className="min-h-screen bg-[#F7F9FC] flex items-center justify-center p-4">
+
+      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-slate-200 p-6 md:p-8">
+
+        <div className="text-center mb-7">
+          <h1 className="text-2xl font-bold text-slate-800">
+            Doctor Registration
+          </h1>
+
+          <p className="text-sm text-slate-500 mt-2">
+            Create your Schedula Doctor Portal account
+          </p>
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm border border-red-200">
+          <div className="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3">
             {error}
           </div>
         )}
 
-        <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
+        {success && (
+          <div className="mb-4 rounded-lg bg-green-50 border border-green-200 text-green-600 text-sm px-4 py-3">
+            {success}
+          </div>
+        )}
+
+        <form
+          onSubmit={handleRegister}
+          className="space-y-5"
+        >
+
           <div>
-            <label className="block text-sm font-medium text-gray-700">Full Name *</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">
+              Full Name
+            </label>
+
             <input
               type="text"
-              name="name"
-              required
-              value={formData.name}
-              onChange={handleChange}
-              className="mt-1 w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500 text-gray-900"
-              placeholder="Dr. Rahul Sharma"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Dr. Suresh Tomar"
+              className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
             <div>
-              <label className="block text-sm font-medium text-gray-700">Email *</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                Email
+              </label>
+
               <input
                 type="email"
-                name="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="mt-1 w-full p-2 border rounded-md focus:ring-blue-500 text-gray-900"
-                placeholder="doctor@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="doctor@gmail.com"
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500"
               />
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-gray-700">Phone *</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                Phone
+              </label>
+
               <input
                 type="tel"
-                name="phone"
-                required
-                value={formData.phone}
-                onChange={handleChange}
-                className="mt-1 w-full p-2 border rounded-md focus:ring-blue-500 text-gray-900"
-                placeholder="+91 9876543210"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="9876543210"
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500"
               />
             </div>
+
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
             <div>
-              <label className="block text-sm font-medium text-gray-700">Specialization *</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                Password
+              </label>
+
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                Confirm Password
+              </label>
+
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) =>
+                  setConfirmPassword(e.target.value)
+                }
+                placeholder="Confirm password"
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
+
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                Specialization
+              </label>
+
               <select
-                name="specialization"
-                required
-                value={formData.specialization}
-                onChange={handleChange}
-                className="mt-1 w-full p-2 border rounded-md focus:ring-blue-500 text-gray-900"
+                value={specialization}
+                onChange={(e) =>
+                  setSpecialization(e.target.value)
+                }
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500 bg-white"
               >
-                <option value="">Select</option>
-                <option value="Cardiologist">Cardiologist</option>
-                <option value="Dermatologist">Dermatologist</option>
-                <option value="General Physician">General Physician</option>
-                <option value="Pediatrician">Pediatrician</option>
+                <option value="">
+                  Select specialization
+                </option>
+                <option value="General Physician">
+                  General Physician
+                </option>
+                <option value="Cardiologist">
+                  Cardiologist
+                </option>
+                <option value="Dermatologist">
+                  Dermatologist
+                </option>
+                <option value="Dentist">
+                  Dentist
+                </option>
+                <option value="Pediatrician">
+                  Pediatrician
+                </option>
+                <option value="Neurologist">
+                  Neurologist
+                </option>
+                <option value="Orthopedic">
+                  Orthopedic
+                </option>
+                <option value="Gynecologist">
+                  Gynecologist
+                </option>
+                <option value="Psychiatrist">
+                  Psychiatrist
+                </option>
               </select>
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-gray-700">Experience (Years)</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                Experience
+              </label>
+
               <input
-                type="number"
-                name="experienceYears"
-                value={formData.experienceYears}
-                onChange={handleChange}
-                className="mt-1 w-full p-2 border rounded-md focus:ring-blue-500 text-gray-900"
-                placeholder="5"
+                type="text"
+                value={experienceYears}
+                onChange={(e) =>
+                  setExperienceYears(e.target.value)
+                }
+                placeholder="5 years"
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500"
               />
             </div>
+
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Password *</label>
-            <input
-              type="password"
-              name="password"
-              required
-              value={formData.password}
-              onChange={handleChange}
-              className="mt-1 w-full p-2 border rounded-md focus:ring-blue-500 text-gray-900"
-              placeholder="••••••••"
-            />
-          </div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">
+              Professional Bio
+            </label>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Bio</label>
             <textarea
-              name="bio"
-              rows={3}
-              value={formData.bio}
-              onChange={handleChange}
-              className="mt-1 w-full p-2 border rounded-md focus:ring-blue-500 text-gray-900"
-              placeholder="Brief about your medical background..."
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Write a short professional bio..."
+              rows={4}
+              className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-blue-500 resize-none"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white p-2 rounded-md font-semibold hover:bg-blue-700 transition"
+            disabled={loading}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold py-3 rounded-lg text-sm"
           >
-            Register
+            {loading
+              ? 'Creating Account...'
+              : 'Create Doctor Account'}
           </button>
+
         </form>
 
-        <p className="text-center text-sm text-gray-600">
-          Already registered?{' '}
-          <Link href="/doctors/login" className="text-blue-600 font-semibold hover:underline">
-            Login here
+        <div className="text-center mt-6 text-sm text-slate-500">
+          Already have an account?{' '}
+          <Link
+            href="/doctors/login"
+            className="text-blue-600 font-semibold hover:underline"
+          >
+            Login
           </Link>
-        </p>
+        </div>
+
       </div>
     </div>
   );
