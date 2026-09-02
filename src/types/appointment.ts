@@ -1,35 +1,79 @@
 ﻿export type AppointmentStatus =
-  | 'PENDING'
-  | 'CONFIRMED'
-  | 'UPCOMING'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'MISSED';
+  | "pending"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "rejected"
+  | "missed";
 
-export type AppointmentType = 'In-Person' | 'Video Call';
+export interface PrescriptionMedicine {
+  id: string;
+  name: string;
+  dosage: string;
+  duration: string;
+  frequency?: string;
+  instructions?: string;
+}
+
+export interface Prescription {
+  id: string;
+
+  // Connection
+  appointmentId: string;
+  doctorId: string;
+  patientId: string;
+
+  // Prescription Details
+  diagnosis: string;
+  medicines: PrescriptionMedicine[];
+  instructions?: string;
+
+  // Dates
+  issuedAt: string;
+  updatedAt: string;
+}
 
 export interface Appointment {
   id: string;
 
+  // Doctor & Patient Connection
   doctorId: string;
+  patientId: string;
+
   doctorName: string;
-  doctorSpecialty: string;
-  doctorPhoto: string;
-
   patientName: string;
-  patientPhone: string;
-  patientEmail: string;
 
-  date: string; // YYYY-MM-DD
-  timeSlot: string; // e.g. 10:00 AM
-  endTime: string; // e.g. 11:00 AM
-
-  type: AppointmentType;
-  status: AppointmentStatus;
-
-  prescriptionUrl?: string;
-  hasPrescription: boolean;
+  // Appointment Details
+  date: string;
+  startTime: string;
+  endTime: string;
 
   reason?: string;
-  room?: string;
+  notes?: string;
+
+  // Appointment Status
+  status: AppointmentStatus;
+
+  // Prescription
+  prescription?: Prescription;
+
+  // Review
+  review?: AppointmentReview;
+
+  // Tracking
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppointmentReview {
+  id: string;
+
+  appointmentId: string;
+  doctorId: string;
+  patientId: string;
+
+  rating: number;
+  comment?: string;
+
+  createdAt: string;
 }
