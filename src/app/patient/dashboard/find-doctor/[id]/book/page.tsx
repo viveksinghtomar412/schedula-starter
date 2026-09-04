@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -16,6 +15,8 @@ interface Doctor {
   experience: string;
   fee: number;
 }
+
+const COMMON_DOCTOR_ID = "doctor_001";
 
 const doctors: Doctor[] = [
   {
@@ -75,22 +76,17 @@ const getEndTime = (startTime: string) => {
     }
   }
 
-  let totalMinutes =
-    hour * 60 + Number(minutes);
+  let totalMinutes = hour * 60 + Number(minutes);
 
   totalMinutes += 60;
 
-  const endHour24 =
-    Math.floor(totalMinutes / 60) % 24;
+  const endHour24 = Math.floor(totalMinutes / 60) % 24;
 
-  const endMinutes =
-    totalMinutes % 60;
+  const endMinutes = totalMinutes % 60;
 
-  const endPeriod =
-    endHour24 >= 12 ? "PM" : "AM";
+  const endPeriod = endHour24 >= 12 ? "PM" : "AM";
 
-  let displayHour =
-    endHour24 % 12;
+  let displayHour = endHour24 % 12;
 
   if (displayHour === 0) {
     displayHour = 12;
@@ -155,20 +151,19 @@ export default function BookAppointmentPage() {
   const [showPdfPopup, setShowPdfPopup] =
     useState(false);
 
-  /*
-   * PATIENT INFORMATION
-   *
-   * Ye values registration se automatically
-   * AuthContext se aayengi.
-   */
   const [patientName, setPatientName] =
     useState("Patient");
 
   const [patientId, setPatientId] =
     useState("patient-1");
 
+  /*
+   * FIX:
+   * patientAge is stored as number because
+   * Appointment type expects patientAge as number.
+   */
   const [patientAge, setPatientAge] =
-    useState<number | string>("");
+    useState<number>(0);
 
   const [patientGender, setPatientGender] =
     useState("");
@@ -192,21 +187,13 @@ export default function BookAppointmentPage() {
       return;
     }
 
-    /*
-     * First try current logged-in user.
-     */
     const loggedInUser: any =
       currentUser;
 
-    /*
-     * Then find complete patient record
-     * from AuthContext patients array.
-     */
     const registeredPatient: any =
       patients?.find(
         (patient: any) =>
-          patient.id ===
-          currentUser.id
+          patient.id === currentUser.id
       ) || loggedInUser;
 
     setPatientId(
@@ -222,10 +209,17 @@ export default function BookAppointmentPage() {
         "Patient"
     );
 
+    /*
+     * FIX:
+     * Convert age to number so it matches
+     * the Appointment type.
+     */
     setPatientAge(
-      registeredPatient.age ??
-        registeredPatient.patientAge ??
-        ""
+      Number(
+        registeredPatient.age ??
+          registeredPatient.patientAge ??
+          0
+      )
     );
 
     setPatientGender(
@@ -298,15 +292,11 @@ export default function BookAppointmentPage() {
       return;
     }
 
-    const pdf =
-      new jsPDF();
+    const pdf = new jsPDF();
 
     const pageWidth =
       pdf.internal.pageSize.getWidth();
 
-    /*
-     * HEADER
-     */
     pdf.setFontSize(22);
     pdf.setFont("helvetica", "bold");
 
@@ -334,9 +324,6 @@ export default function BookAppointmentPage() {
       }
     );
 
-    /*
-     * LINE
-     */
     pdf.line(
       15,
       34,
@@ -344,9 +331,6 @@ export default function BookAppointmentPage() {
       34
     );
 
-    /*
-     * APPOINTMENT STATUS
-     */
     pdf.setFontSize(15);
     pdf.setFont(
       "helvetica",
@@ -461,9 +445,12 @@ export default function BookAppointmentPage() {
       doctor.specialty
     );
 
+    /*
+     * COMMON APPOINTMENT DOCTOR ID
+     */
     addRow(
       "Doctor ID",
-      doctor.id
+      COMMON_DOCTOR_ID
     );
 
     addRow(
@@ -504,7 +491,9 @@ export default function BookAppointmentPage() {
 
     addRow(
       "Age",
-      String(patientAge || "Not Provided")
+      String(
+        patientAge || "Not Provided"
+      )
     );
 
     addRow(
@@ -665,9 +654,6 @@ export default function BookAppointmentPage() {
       }
     );
 
-    /*
-     * DOWNLOAD
-     */
     pdf.save(
       `MediCare-Appointment-${latestAppointment.id}.pdf`
     );
@@ -694,15 +680,19 @@ export default function BookAppointmentPage() {
       return;
     }
 
-    const startTime =
-      time;
+    const startTime = time;
 
     const endTime =
       getEndTime(time);
 
     try {
       /*
-       * CREATE APPOINTMENT
+       * IMPORTANT:
+       * All doctors use the SAME appointment
+       * doctor ID so Doctor Portal can receive
+       * all appointments.
+       *
+       * Doctor name/specialty remain different.
        */
       const newAppointment =
         createAppointment({
@@ -721,7 +711,7 @@ export default function BookAppointmentPage() {
           patientBloodGroup,
 
           doctorId:
-            doctor.id.toLowerCase(),
+            COMMON_DOCTOR_ID,
 
           doctorName:
             doctor.name,
@@ -790,7 +780,7 @@ export default function BookAppointmentPage() {
           patientId,
 
           doctorId:
-            doctor.id.toLowerCase(),
+            COMMON_DOCTOR_ID,
 
           createdAt:
             newAppointment.createdAt,
@@ -871,7 +861,6 @@ export default function BookAppointmentPage() {
               confirms or modifies the appointment.
             </p>
 
-            {/* APPOINTMENT DETAILS */}
             <div className="mt-6 rounded-xl bg-slate-50 p-5 text-left">
 
               <div className="flex justify-between border-b border-slate-200 pb-3">
@@ -953,9 +942,9 @@ export default function BookAppointmentPage() {
                   ₹{doctor?.fee}
                 </span>
               </div>
+
             </div>
 
-            {/* PDF BUTTON */}
             <button
               type="button"
               onClick={() =>
@@ -983,12 +972,10 @@ export default function BookAppointmentPage() {
               </Link>
 
             </div>
+
           </div>
         </main>
 
-        {/* ==================================
-            PDF POPUP
-        ================================== */}
         {showPdfPopup && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5">
 
@@ -1152,7 +1139,6 @@ export default function BookAppointmentPage() {
 
           <div className="space-y-6 lg:col-span-2">
 
-            {/* DOCTOR */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
 
               <div className="mb-5">
@@ -1243,7 +1229,6 @@ export default function BookAppointmentPage() {
 
             </section>
 
-            {/* DATE & TIME */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
 
               <div className="mb-5">
@@ -1316,7 +1301,6 @@ export default function BookAppointmentPage() {
 
             </section>
 
-            {/* CONSULTATION */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
 
               <div className="mb-5">
@@ -1410,7 +1394,6 @@ export default function BookAppointmentPage() {
 
             </section>
 
-            {/* REASON */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
 
               <h3 className="text-lg font-bold text-slate-900">
@@ -1437,7 +1420,6 @@ export default function BookAppointmentPage() {
 
           </div>
 
-          {/* SUMMARY */}
           <aside className="lg:col-span-1">
 
             <div className="sticky top-28 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -1490,7 +1472,7 @@ export default function BookAppointmentPage() {
                     </p>
 
                     <p className="mt-1 break-all text-xs font-semibold text-slate-700">
-                      {doctor.id}
+                      {COMMON_DOCTOR_ID}
                     </p>
 
                   </div>
